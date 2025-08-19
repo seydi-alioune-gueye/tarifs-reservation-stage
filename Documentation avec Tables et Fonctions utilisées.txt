@@ -1,0 +1,76 @@
+== Documentation technique ==
+
+=== Tables utilisées ===
+
+Le plugin crée et utilise la table personnalisée suivante dans la base de données WordPress :
+
+- **{prefix}tarifs**
+
+  | Champ   | Type               | Description                                            |
+  |---------|--------------------|--------------------------------------------------------|
+  | id      | INT AUTO_INCREMENT | Identifiant unique (clé primaire)                      |
+  | classe  | VARCHAR(50)        | Nom de la classe (ex: "CP", "CM1")                     |
+  | stage   | VARCHAR(100)       | Nom du stage (ex: "Stage de Noël")                     |
+  | prix    | DECIMAL(10,2)      | Prix du stage pour cette classe                        |
+
+Cette table est créée automatiquement à l’activation du plugin via `trs_creer_table_tarifs()`.
+
+---
+
+=== Hooks utilisés ===
+
+**Actions :**
+- `init`  
+  → Enregistre le Custom Post Type "reservation_stage" (fichier `cpt-reservation.php`).
+
+- `elementor_pro/forms/new_record`  
+  → Intercepte la soumission d’un formulaire Elementor Pro pour enregistrer la réservation (fichier `form-handler.php`).
+
+- `wp_enqueue_scripts`  
+  → Charge le script `prix.js` et lui passe les données tarifaires (`frontend.php`).
+
+- `register_activation_hook`  
+  → Crée la table `{prefix}tarifs` lors de l’activation du plugin (`tarifs-reservation-stage.php`).
+
+- `WP_UNINSTALL_PLUGIN`  
+  → Supprime la table `{prefix}tarifs` lors de la désinstallation (`uninstall.php`).
+
+---
+
+=== Fonctions principales ===
+
+**Fichier `cpt-reservation.php` :**
+- `trs_register_post_type_reservation()`  
+  → Déclare le Custom Post Type "reservation_stage".
+
+**Fichier `form-handler.php` :**
+- `trs_enregistrer_reservation_elementor($record, $handler)`  
+  → Récupère les données d’un formulaire Elementor et les transmet pour enregistrement.
+- `trs_enregistrer_reservation_dans_wp($data)`  
+  → Crée un post "reservation_stage" et enregistre ses métadonnées.
+
+**Fichier `stripe-functions.php` :**
+- `trs_generer_lien_paiement_stripe($montant, $email, $nom, $post_id)`  
+  → Génère une session Stripe Checkout et retourne l’URL de paiement.
+
+**Fichier `tarifs-reservation-stage.php` :**
+- `trs_creer_table_tarifs()`  
+  → Crée la table `{prefix}tarifs` si elle n’existe pas.
+
+**Fichier `frontend.php` :**
+- `trs_enqueue_prix_script()`  
+  → Charge le script `prix.js` et lui injecte les données tarifaires depuis la base.
+
+**Fichier `uninstall.php` :**
+- (code direct) Supprime la table `{prefix}tarifs` si elle existe.
+
+---
+
+=== Résumé du fonctionnement ===
+1. **Déclaration du CPT** → `reservation_stage` pour stocker les réservations.
+2. **Formulaire Elementor** → Interception via hook `elementor_pro/forms/new_record`.
+3. **Enregistrement** → Création d’un post et stockage des champs comme métadonnées.
+4. **Tarifs** → Stockés dans `{prefix}tarifs` et injectés côté frontend via `wp_localize_script`.
+5. **Stripe** → Génération du lien de paiement, stockage de la session et mise à jour via webhook.
+6. **Affichage JS** → `prix.js` met à jour le récapitulatif et le prix en temps réel.
+
